@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IIDB - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* TEMA MODERN AURORA & VARIABEL WARNA */
+        :root {
+            --bg-base: #0b0f19;
+            --bg-surface: #111827; /* Latar paling gelap (untuk input) */
+            --bg-element: #1e293b; /* Latar menengah (untuk card/panel) */
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --aurora-grad: linear-gradient(135deg, #06b6d4, #3b82f6, #a855f7);
+            --border-light: rgba(255,255,255,0.08);
+        }
+
+        /* RESET & LAYOUT UTAMA */
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: var(--bg-base); 
+            color: var(--text-main); 
+            margin: 0; 
+            display: flex; 
+            height: 100vh; 
+            overflow: hidden; 
+        }
+        
+        /* SIDEBAR KIRI */
+        .sidebar { 
+            width: 260px;
+            background: var(--bg-surface); 
+            padding: 30px 20px; 
+            display: flex; 
+            flex-direction: column; 
+            border-right: 1px solid var(--border-light); 
+            z-index: 10;
+        }
+        .sidebar-header { 
+            text-align: center; 
+            margin-bottom: 40px;
+        }
+        .sidebar-header img { 
+            width: 80px; 
+            height: 80px; 
+            border-radius: 50%; 
+            padding: 3px;
+            background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--aurora-grad) border-box; 
+            border: 2px solid transparent; 
+            margin-bottom: 15px;
+        }
+        .sidebar-header h2 { 
+            color: var(--text-main); 
+            margin: 0; 
+            font-size: 16px; 
+            font-weight: 600;
+        }
+        .sidebar-header p { 
+            margin: 5px 0 0; 
+            font-size: 12px; 
+            color: var(--text-muted);
+        }
+        
+        /* NAVIGASI SIDEBAR */
+        .nav-btn { 
+            background: transparent;
+            color: var(--text-muted); 
+            border: none; 
+            text-align: left; 
+            padding: 12px 16px; 
+            margin-bottom: 8px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 14px; 
+            font-weight: 500;
+            transition: all 0.3s; 
+            position: relative; 
+            z-index: 1; 
+        }
+        .nav-btn::before { 
+            content: '';
+            position: absolute; 
+            top: 0; left: 0; right: 0; bottom: 0; 
+            border-radius: 8px; 
+            background: var(--aurora-grad); 
+            opacity: 0; 
+            z-index: -1;
+            transition: opacity 0.3s; 
+        }
+        .nav-btn:hover { 
+            color: var(--text-main); 
+            background: var(--border-light);
+        }
+        .nav-btn.active { 
+            color: white; 
+            background: transparent; 
+            font-weight: 600;
+        }
+        .nav-btn.active::before { 
+            opacity: 1;
+        }
+        
+        .logout-btn { 
+            margin-top: auto;
+            background: transparent; 
+            color: #ef4444; 
+            border: 1px solid rgba(239, 68, 68, 0.2); 
+            text-align: center; 
+            padding: 12px; 
+            border-radius: 8px; 
+            text-decoration: none;
+            font-weight: 500; 
+            font-size: 14px; 
+            transition: 0.2s; 
+            display: block; 
+            box-sizing: border-box;
+        }
+        .logout-btn:hover { 
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        /* KONTEN UTAMA KANAN */
+        .main-content { 
+            flex: 1;
+            padding: 50px; 
+            overflow-y: auto; 
+            position: relative; 
+        }
+        .aurora-glow { 
+            position: fixed; 
+            width: 600px;
+            height: 600px; 
+            background: radial-gradient(circle, rgba(59,130,246,0.08) 0%, rgba(168,85,247,0.08) 50%, transparent 70%); 
+            top: -100px; right: -100px; 
+            pointer-events: none;
+        }
+        .tab-section { 
+            display: none; 
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative; 
+            z-index: 2; 
+        }
+        .tab-section.active { 
+            display: block;
+        }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(10px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        /* SISTEM KOMPONEN KONSISTEN (CARD & INPUT) */
+        .panel { 
+            background: linear-gradient(var(--bg-surface), var(--bg-surface)) padding-box, var(--aurora-grad) border-box;
+            border: 1px solid transparent; 
+            padding: 30px; 
+            border-radius: 16px; 
+            margin-bottom: 30px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .panel-title { 
+            margin-top: 0; 
+            font-size: 20px; 
+            font-weight: 600; 
+            margin-bottom: 25px; 
+            background: var(--aurora-grad);
+            -webkit-background-clip: text; 
+            background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+            display: inline-block; 
+        }
+        .panel-desc { 
+            font-size: 14px;
+            color: var(--text-muted); 
+            margin-top: -15px; 
+            margin-bottom: 25px; 
+        }
+        
+        .inner-card { 
+            background: var(--bg-element);
+            padding: 24px; 
+            border-radius: 12px; 
+            border: 1px solid var(--border-light); 
+            margin-bottom: 25px;
+        }
+        .inner-card-table { 
+            background: var(--bg-element); 
+            border-radius: 12px; 
+            border: 1px solid var(--border-light); 
+            margin-bottom: 25px;
+            overflow: hidden; 
+        }
+        .section-title { 
+            color: var(--text-main); 
+            margin-bottom: 15px; 
+            font-size: 16px; 
+            font-weight: 600;
+        }
+
+        .form-label { 
+            color: var(--text-main); 
+            font-size: 14px; 
+            font-weight: 500; 
+            display: block; 
+            margin-bottom: 8px;
+        }
+        .form-control { 
+            width: 100%; 
+            padding: 12px 15px; 
+            border-radius: 8px; 
+            background: var(--bg-surface) !important;
+            border: 1px solid var(--border-light) !important; 
+            color: var(--text-main) !important; 
+            font-family: 'Inter', sans-serif; 
+            font-size: 14px; 
+            box-sizing: border-box; 
+            outline: none; 
+            transition: border-color 0.2s;
+        }
+        .form-control:focus { 
+            border-color: #3b82f6 !important;
+        }
+        
+        /* TOMBOL STANDAR */
+        .btn-submit { 
+            width: 100%;
+            background: var(--aurora-grad); 
+            color: white; 
+            padding: 14px 24px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: 600; 
+            font-size: 15px; 
+            font-family: 'Inter', sans-serif;
+            transition: transform 0.2s, box-shadow 0.2s; 
+            box-sizing: border-box; 
+        }
+        .btn-submit:hover { 
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(168,85,247,0.3); 
+        }
+        .btn-submit.danger { 
+            background: #ef4444;
+        }
+        .btn-submit.danger:hover { 
+            box-shadow: 0 8px 20px rgba(239,68,68,0.3);
+        }
+
+        /* TABEL */
+        table { 
+            width: 100%;
+            border-collapse: collapse; 
+            text-align: left; 
+            font-size: 14px; 
+        }
+        th, td { 
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-light); 
+        }
+        th { 
+            background-color: rgba(255,255,255,0.02); 
+            color: var(--text-muted); 
+            font-weight: 500;
+            position: sticky; 
+            top: 0; 
+        }
+        tr:last-child td { 
+            border-bottom: none;
+        }
+        .member-info { 
+            display: flex; 
+            align-items: center;
+        }
+        .member-info img { 
+            width: 32px; 
+            height: 32px; 
+            border-radius: 50%; 
+            margin-right: 12px;
+        }
+        
+        .btn-danger-small { 
+            background: rgba(239, 68, 68, 0.1);
+            color: #ef4444; 
+            border: 1px solid rgba(239,68,68,0.2); 
+            padding: 8px 16px; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-weight: 500; 
+            font-size: 13px; 
+            transition: 0.2s;
+        }
+        .btn-danger-small:hover { 
+            background: #ef4444; 
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <img src="<%= serverIcon %>" alt="Server Icon">
+            <h2><%= serverName %></h2>
+            <p><%= memberCount %> Pengguna • <strong style="color: #10b981;">Online</strong></p>
+        </div>
+
+        <button class="nav-btn active" onclick="switchTab('tab-pengumuman', this)">Pengumuman</button>
+        <button class="nav-btn" onclick="switchTab('tab-moderasi', this)">Moderasi Pengguna</button>
+        <button class="nav-btn" onclick="switchTab('tab-commands', this)">Custom Commands</button>
+        <button class="nav-btn" onclick="switchTab('tab-welcome', this)">Sistem Sambutan</button>
+        <button class="nav-btn" onclick="switchTab('tab-autorole', this)">Sistem Auto-Role</button>
+        <button class="nav-btn" onclick="switchTab('tab-logs', this)">Log Sistem</button>
+        <button class="nav-btn" onclick="switchTab('tab-polls', this)">Sistem Polling</button>
+
+        <a href="/" class="logout-btn">Keluar Dashboard</a>
+    </div>
+
+    <div class="main-content">
+        <div class="aurora-glow"></div>
+
+        <div id="tab-pengumuman" class="tab-section active">
+            <div class="panel">
+                <h2 class="panel-title">Kirim Pesan Pengumuman</h2>
+                <p class="panel-desc">Siarkan informasi penting ke target channel pilihan Anda secara langsung melalui sistem IIDB.</p>
+                
+                <div class="inner-card">
+                    <form action="/api/send-message" method="POST">
+                        <input type="hidden" name="guildId" value="<%= guildId %>">
+                        
+                        <div style="margin-bottom: 20px;">
+                            <label class="form-label">Target Channel:</label>
+                            <select name="channelId" class="form-control" required style="cursor: pointer;">
+                                <option value="" disabled selected>-- Pilih Channel Tujuan --</option>
+                                <% channels.forEach(function(ch) { %>
+                                    <option value="<%= ch.id %>"># <%= ch.name %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+
+                        <h3 class="section-title" style="margin-top: 30px; border-bottom: 1px solid var(--border-light); padding-bottom: 10px;">Desain Kartu (Embed)</h3>
+
+                        <div style="display: flex; gap: 12px; margin-bottom: 15px; flex-wrap: wrap;">
+                            <div style="flex: 1; min-width: 200px;">
+                                <label class="form-label">Judul Pengumuman:</label>
+                                <input type="text" name="embedTitle" class="form-control" placeholder="Judul Pengumuman" required>
+                            </div>
+                            <div style="width: 120px;">
+                                <label class="form-label">Warna Garis:</label>
+                                <input type="color" name="embedColor" class="form-control" value="#ffffff" style="height: 44px; padding: 5px; cursor: pointer;">
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 25px;">
+                            <label class="form-label">Isi Pengumuman:</label>
+                            <textarea name="message" class="form-control" placeholder="Teks pengumuman..." required style="height: 140px; resize: vertical;"></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn-submit">Siarkan Pengumuman</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-moderasi" class="tab-section">
+            <div class="panel">
+                <h2 class="panel-title">Panel Moderasi Terpadu</h2>
+                <p class="panel-desc">Eksekusi tindakan keamanan server dengan cepat dan tercatat secara otomatis di Audit Log.</p>
+                
+                <div class="inner-card">
+                    <form action="/api/moderate" method="POST" onsubmit="return confirm('Eksekusi tindakan moderasi ini?');">
+                        <input type="hidden" name="guildId" value="<%= guildId %>">
+                        
+                        <div style="display: flex; gap: 12px; margin-bottom: 15px; flex-wrap: wrap; align-items: center;">
+                            <input type="text" name="userId" class="form-control" placeholder="User ID Target..." required style="flex: 1; min-width: 150px;">
+                            
+                            <select name="action" id="actionSelect" class="form-control" onchange="toggleDurationInput()" style="width: auto; cursor: pointer;">
+                                <option value="timeout">Timeout</option>
+                                <option value="untimeout">Cabut Timeout</option>
+                                <option value="kick">Kick User</option>
+                                <option value="ban">Ban Permanen</option>
+                            </select>
+                            
+                            <div id="durationWrapper" style="display: flex; align-items: center; gap: 10px;">
+                                <input type="number" name="duration" id="durationInput" class="form-control" placeholder="Durasi (Maks 40320)" min="1" max="40320" style="width: 195px;">
+                                <span style="color: var(--text-muted); font-size: 14px; font-weight: 500;">Menit</span>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 25px;">
+                            <textarea name="reason" class="form-control" placeholder="Alasan tindakan (opsional, akan masuk Audit Log jika diisi)..." style="height: 80px; resize: vertical;"></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn-submit danger">Eksekusi Tindakan</button>
+                    </form>
+                </div>
+
+                <h3 class="section-title">Daftar Anggota Server</h3>
+                <div class="inner-card-table">
+                    <div style="max-height: 300px; overflow-y: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Profil Pengguna</th>
+                                    <th>User ID</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% members.forEach(function(member) { %>
+                                    <tr>
+                                        <td>
+                                            <div class="member-info">
+                                                <img src="<%= member.avatar %>" alt="Avatar">
+                                                <strong><%= member.username %></strong>
+                                            </div>
+                                        </td>
+                                        <td style="color: var(--text-muted); font-family: monospace;"><%= member.id %></td>
+                                    </tr>
+                                <% }); %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-commands" class="tab-section">
+            <div class="panel">
+                <h2 class="panel-title">Manajemen Slash Commands (/)</h2>
+                <p class="panel-desc">Buat perintah kustom agar IIDB merespons pertanyaan yang sering diajukan secara otomatis.</p>
+                
+                <div class="inner-card">
+                    <form action="/api/add-command" method="POST">
+                        <input type="hidden" name="guildId" value="<%= guildId %>">
+                        
+                        <div style="margin-bottom: 15px;">
+                            <input type="text" name="commandName" class="form-control" placeholder="Nama perintah (tanpa spasi atau simbol)" required>
+                        </div>
+                    
+                        <div style="margin-bottom: 25px;">
+                            <textarea name="commandReply" class="form-control" placeholder="Teks balasan bot..." required style="height: 100px; resize: vertical;"></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn-submit">Simpan Perintah Baru</button>
+                    </form>
+                </div>
+
+                <h3 class="section-title">Daftar Perintah Aktif</h3>
+                <div class="inner-card-table">
+                    <div style="max-height: 300px; overflow-y: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Command</th>
+                                    <th>Balasan</th>
+                                    <th style="text-align: right;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (Object.keys(customCommands).length === 0) { %>
+                                    <tr>
+                                        <td colspan="3" style="text-align: center; color: var(--text-muted);">Belum ada perintah yang terdaftar.</td>
+                                    </tr>
+                                <% } else { %>
+                                    <% for(let cmd in customCommands) { %>
+                                        <tr>
+                                            <td style="color: #3b82f6; font-weight: 600;">/<%= cmd %></td>
+                                            <td style="color: var(--text-muted); max-width: 300px; word-wrap: break-word;"><%= customCommands[cmd] %></td>
+                                            <td style="text-align: right;">
+                                                <form action="/api/delete-command" method="POST" onsubmit="return confirm('Hapus perintah /<%= cmd %>?');">
+                                                    <input type="hidden" name="guildId" value="<%= guildId %>">
+                                                    <input type="hidden" name="commandName" value="<%= cmd %>">
+                                                    <button type="submit" class="btn-danger-small">Hapus</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    <% } %>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <h3 class="section-title" style="margin-top: 40px; margin-bottom: 5px;">Perintah Bawaan Sistem (Built-in)</h3>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 15px;">Daftar perintah moderasi resmi dari IIDB yang aktif secara global di dalam aplikasi Discord.</p>
+                
+                <div class="inner-card-table" style="opacity: 0.85; overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="white-space: nowrap;">Command Global</th>
+                                <th>Deskripsi Fungsi</th>
+                                <th style="white-space: nowrap;">Izin Minimal (Permission)</th>
+                                <th style="white-space: nowrap;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="color: #a855f7; font-weight: 600; white-space: nowrap;">/kick</td>
+                                <td style="color: var(--text-muted); min-width: 250px;">Mengeluarkan anggota yang melanggar dari server Discord.</td>
+                                <td style="color: #ef4444; font-size: 13px; font-family: monospace; white-space: nowrap;">Kick Members</td>
+                                <td><span style="background: rgba(16, 185, 129, 0.1); color: #10b981; padding: 6px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; display: inline-block; white-space: nowrap;">Sistem Aktif</span></td>
+                            </tr>
+                            <tr>
+                                <td style="color: #a855f7; font-weight: 600; white-space: nowrap;">/ban</td>
+                                <td style="color: var(--text-muted); min-width: 250px;">Memblokir anggota secara permanen agar tidak bisa masuk kembali.</td>
+                                <td style="color: #ef4444; font-size: 13px; font-family: monospace; white-space: nowrap;">Ban Members</td>
+                                <td><span style="background: rgba(16, 185, 129, 0.1); color: #10b981; padding: 6px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; display: inline-block; white-space: nowrap;">Sistem Aktif</span></td>
+                            </tr>
+                            <tr>
+                                <td style="color: #a855f7; font-weight: 600; white-space: nowrap;">/timeout</td>
+                                <td style="color: var(--text-muted); min-width: 250px;">Membungkam anggota (menghapus hak chat & voice) selama durasi tertentu.</td>
+                                <td style="color: #ef4444; font-size: 13px; font-family: monospace; white-space: nowrap;">Moderate Members</td>
+                                <td><span style="background: rgba(16, 185, 129, 0.1); color: #10b981; padding: 6px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; display: inline-block; white-space: nowrap;">Sistem Aktif</span></td>
+                            </tr>
+                            <tr>
+                                <td style="color: #a855f7; font-weight: 600; white-space: nowrap;">/untimeout</td>
+                                <td style="color: var(--text-muted); min-width: 250px;">Mencabut status hukuman pembungkaman sebelum durasi aslinya berakhir.</td>
+                                <td style="color: #ef4444; font-size: 13px; font-family: monospace; white-space: nowrap;">Moderate Members</td>
+                                <td><span style="background: rgba(16, 185, 129, 0.1); color: #10b981; padding: 6px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; display: inline-block; white-space: nowrap;">Sistem Aktif</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-welcome" class="tab-section">
+            <div class="panel">
+                <h2 class="panel-title">Konfigurasi Sambutan Otomatis</h2>
+                <p class="panel-desc">Atur pesan otomatis untuk menyambut anggota baru. Gunakan <strong>[USER]</strong> untuk mention dan <strong>[SERVER]</strong> untuk nama server.</p>
+                
+                <div class="inner-card">
+                    <form action="/api/save-welcome" method="POST">
+                        <input type="hidden" name="guildId" value="<%= guildId %>">
+                        
+                        <div style="margin-bottom: 20px;">
+                            <label class="form-label">Target Channel Sambutan:</label>
+                            <select name="channelId" class="form-control" style="cursor: pointer;">
+                                <option value="">-- Nonaktifkan Fitur Sambutan --</option>
+                                <% channels.forEach(function(ch) { %>
+                                    <option value="<%= ch.id %>" <%= welcomeData.channelId === ch.id ? 'selected' : '' %>># <%= ch.name %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+                        
+                        <div style="margin-bottom: 25px;">
+                            <label class="form-label">Format Pesan:</label>
+                            <textarea name="welcomeMessage" class="form-control" placeholder="Halo [USER], selamat datang di [SERVER]!" style="height: 120px; resize: vertical;"><%= welcomeData.message || '' %></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn-submit">Simpan Konfigurasi</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-autorole" class="tab-section">
+            <div class="panel">
+                <h2 class="panel-title">Sistem Menu Auto-Role</h2>
+                <p class="panel-desc">Kirim pesan kartu interaktif (Embed Card) beserta tombol. Anggota dapat mengklik tombol tersebut untuk mendapatkan atau melepaskan Role secara otomatis.</p>
+                
+                <div class="inner-card">
+                    <form action="/api/send-autorole" method="POST">
+                        <input type="hidden" name="guildId" value="<%= guildId %>">
+                        
+                        <div style="margin-bottom: 20px;">
+                            <label class="form-label">Target Channel (Tempat menu dikirim):</label>
+                            <select name="channelId" class="form-control" required style="cursor: pointer;">
+                                <option value="" disabled selected>-- Pilih Channel Tujuan --</option>
+                                <% channels.forEach(function(ch) { %>
+                                    <option value="<%= ch.id %>"># <%= ch.name %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+
+                        <h3 class="section-title" style="margin-top: 30px; border-bottom: 1px solid var(--border-light); padding-bottom: 10px;">Desain Kartu Menu Role</h3>
+
+                        <div style="display: flex; gap: 12px; margin-bottom: 15px; flex-wrap: wrap;">
+                            <div style="flex: 1; min-width: 200px;">
+                                <label class="form-label">Judul Kartu:</label>
+                                <input type="text" name="embedTitle" class="form-control" placeholder="Misal: Ambil Role Game Anda" required>
+                            </div>
+                            <div style="width: 120px;">
+                                <label class="form-label">Warna Garis:</label>
+                                <input type="color" name="embedColor" class="form-control" value="#3b82f6" style="height: 44px; padding: 5px; cursor: pointer;">
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 30px;">
+                            <label class="form-label">Pesan / Instruksi (Deskripsi Kartu):</label>
+                            <textarea name="message" class="form-control" placeholder="Deskripsi Kartu" required style="height: 80px; resize: vertical;"></textarea>
+                        </div>
+
+                        <h3 class="section-title" style="border-bottom: 1px solid var(--border-light); padding-bottom: 10px;">Konfigurasi Tombol Role</h3>
+
+                        <div style="display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+                            <select name="role1" class="form-control" style="flex: 1; min-width: 200px; cursor: pointer;">
+                                <option value="">-- Pilih Role 1 --</option>
+                                <% roles.forEach(function(r) { %>
+                                    <option value="<%= r.id %>"><%= r.name %></option>
+                                <% }); %>
+                            </select>
+                            <input type="text" name="label1" class="form-control" placeholder="Label Tombol 1" style="flex: 1; min-width: 200px;">
+                        </div>
+
+                        <div style="display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+                            <select name="role2" class="form-control" style="flex: 1; min-width: 200px; cursor: pointer;">
+                                <option value="">-- Pilih Role 2 (Opsional) --</option>
+                                <% roles.forEach(function(r) { %>
+                                    <option value="<%= r.id %>"><%= r.name %></option>
+                                <% }); %>
+                            </select>
+                            <input type="text" name="label2" class="form-control" placeholder="Label Tombol 2" style="flex: 1; min-width: 200px;">
+                        </div>
+
+                        <div style="display: flex; gap: 12px; margin-bottom: 25px; flex-wrap: wrap;">
+                            <select name="role3" class="form-control" style="flex: 1; min-width: 200px; cursor: pointer;">
+                                <option value="">-- Pilih Role 3 (Opsional) --</option>
+                                <% roles.forEach(function(r) { %>
+                                    <option value="<%= r.id %>"><%= r.name %></option>
+                                <% }); %>
+                            </select>
+                            <input type="text" name="label3" class="form-control" placeholder="Label Tombol 3" style="flex: 1; min-width: 200px;">
+                        </div>
+
+                        <button type="submit" class="btn-submit">Kirim Menu Auto-Role</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-logs" class="tab-section">
+            <div class="panel">
+                <h2 class="panel-title">Audit Log Sistem</h2>
+                <p class="panel-desc">Riwayat seluruh aktivitas yang dilakukan oleh pengurus melalui Dashboard IIDB. Data diurutkan dari yang terbaru (Maksimal 50 pencatatan).</p>
+                
+                <div class="inner-card-table">
+                    <div style="max-height: 450px; overflow-y: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Waktu Eksekusi</th>
+                                    <th>Administrator</th>
+                                    <th>Tindakan</th>
+                                    <th>Detail</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (serverLogs.length === 0) { %>
+                                    <tr>
+                                        <td colspan="4" style="text-align: center; color: var(--text-muted);">Belum ada aktivitas yang tercatat di server ini.</td>
+                                    </tr>
+                                <% } else { %>
+                                    <% serverLogs.forEach(function(log) { %>
+                                        <tr>
+                                            <td style="color: var(--text-muted); font-size: 13px;">
+                                                <%= new Date(log.timestamp).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) %>
+                                            </td>
+                                            <td style="font-weight: 500; color: #f8fafc;"><%= log.admin %></td>
+                                            <td style="color: #3b82f6; font-weight: 600;"><%= log.action %></td>
+                                            <td style="color: var(--text-muted); font-size: 13px;"><%= log.details %></td>
+                                        </tr>
+                                    <% }); %>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-polls" class="tab-section">
+            <div class="panel">
+                <h2 class="panel-title">Manajemen Sistem Polling</h2>
+                <p class="panel-desc">Buat dan kelola pemungutan suara secara interaktif. Hasil suara akan diperbarui secara otomatis di dalam kartu Discord.</p>
+                
+                <div class="inner-card">
+                    <form action="/api/create-poll" method="POST">
+                        <input type="hidden" name="guildId" value="<%= guildId %>">
+                        
+                        <div style="margin-bottom: 20px;">
+                            <label class="form-label">Target Channel Polling:</label>
+                            <select name="channelId" class="form-control" required style="cursor: pointer;">
+                                <option value="" disabled selected>-- Pilih Channel Tujuan Polling --</option>
+                                <% channels.forEach(function(ch) { %>
+                                    <option value="<%= ch.id %>"># <%= ch.name %></option>
+                                <% }); %>
+                            </select>
+                        </div>
+
+                        <div style="margin-bottom: 20px;">
+                            <label class="form-label">Pertanyaan / Topik Polling:</label>
+                            <input type="text" name="pollQuestion" class="form-control" placeholder="Topik atau Pertanyaan Utama" required>
+                        </div>
+
+                        <h3 class="section-title" style="margin-top: 25px; border-bottom: 1px solid var(--border-light); padding-bottom: 8px;">Pilihan Jawaban (Opsi)</h3>
+                        
+                        <div style="margin-bottom: 12px;">
+                            <label class="form-label">Opsi 1:</label>
+                            <input type="text" name="option1" class="form-control" placeholder="Pilihan Pertama" required>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label class="form-label">Opsi 2:</label>
+                            <input type="text" name="option2" class="form-control" placeholder="Pilihan Kedua" required>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <label class="form-label">Opsi 3 (Opsional):</label>
+                            <input type="text" name="option3" class="form-control" placeholder="Pilihan Ketiga">
+                        </div>
+                        <div style="margin-bottom: 25px;">
+                            <label class="form-label">Opsi 4 (Opsional):</label>
+                            <input type="text" name="option4" class="form-control" placeholder="Pilihan Keempat">
+                        </div>
+                        
+                        <button type="submit" class="btn-submit">Siarkan Polling ke Discord</button>
+                    </form>
+                </div>
+
+                <h3 class="section-title">Daftar Polling Aktif di Server</h3>
+                <div class="inner-card-table">
+                    <div style="max-height: 400px; overflow-y: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Topik Pertanyaan</th>
+                                    <th>Status & Suara</th>
+                                    <th style="text-align: right;">Aksi Panel</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% if (Object.keys(serverPolls).length === 0) { %>
+                                    <tr>
+                                        <td colspan="3" style="text-align: center; color: var(--text-muted);">Tidak ada polling yang tersimpan saat ini.</td>
+                                    </tr>
+                                <% } else { %>
+                                    <% for(let id in serverPolls) { 
+                                        let p = serverPolls[id]; 
+                                    %>
+                                        <tr>
+                                            <td style="color: #f8fafc; font-weight: 500; max-width: 250px; word-wrap: break-word;"><%= p.question %></td>
+                                            <td>
+                                                <% if (p.status === 'active') { %>
+                                                    <span style="background: rgba(59, 130, 246, 0.1); color: #3b82f6; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">AKTIF</span>
+                                                <% } else { %>
+                                                    <span style="background: rgba(239, 68, 68, 0.1); color: #ef4444; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">DITUTUP</span>
+                                                <% } %>
+                                                <div style="margin-top: 5px; font-size: 13px; color: var(--text-muted);"><%= p.voters ? p.voters.length : 0 %> Suara Terkumpul</div>
+                                            </td>
+                                            <td style="text-align: right; white-space: nowrap;">
+                                                <% if (p.status === 'active') { %>
+                                                    <form action="/api/close-poll" method="POST" style="display: inline-block; margin-right: 5px;" onsubmit="return confirm('Tutup polling ini agar tidak bisa divoting lagi?');">
+                                                        <input type="hidden" name="guildId" value="<%= guildId %>">
+                                                        <input type="hidden" name="messageId" value="<%= id %>">
+                                                        <button type="submit" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.2); padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 12px; transition: 0.2s;">Tutup</button>
+                                                    </form>
+                                                <% } %>
+                                                <form action="/api/delete-poll" method="POST" style="display: inline-block;" onsubmit="return confirm('Hapus permanen data polling ini?');">
+                                                    <input type="hidden" name="guildId" value="<%= guildId %>">
+                                                    <input type="hidden" name="messageId" value="<%= id %>">
+                                                    <button type="submit" class="btn-danger-small">Hapus</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    <% } %>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function switchTab(tabId, btnElement) {
+            document.querySelectorAll('.tab-section').forEach(section => section.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btnElement.classList.add('active');
+        }
+
+        function toggleDurationInput() {
+            const action = document.getElementById('actionSelect').value;
+            const durationWrapper = document.getElementById('durationWrapper');
+            const durationInput = document.getElementById('durationInput');
+
+            if (action === 'timeout') {
+                durationWrapper.style.display = 'flex';
+                durationInput.required = true;
+            } else {
+                durationWrapper.style.display = 'none';
+                durationInput.required = false;
+                durationInput.value = '';
+            }
+        }
+        
+        toggleDurationInput();
+    </script>
+</body>
+</html>

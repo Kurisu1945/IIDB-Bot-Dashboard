@@ -1,0 +1,5 @@
+# Node_modules (File berat yang bisa diinstall ulang)
+node_modules/
+
+# File rahasia
+.env
